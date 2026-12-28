@@ -11,9 +11,10 @@ import urllib.request
 import sys
 import re
 
+from cloud_settings import latest_reading_url
+
 BAUD_RATE = 115200
 API_PUSH_URL = "http://127.0.0.1:8000/api/telemetry/push"
-FIREBASE_URL = "https://agrostat-42043-default-rtdb.firebaseio.com/sensorReadings/latest.json"
 
 def push_to_ui(payload):
     try:
@@ -24,9 +25,12 @@ def push_to_ui(payload):
     except Exception:
         pass
 
+    cloud_url = latest_reading_url()
+    if not cloud_url:
+        return
     try:
         # 2. Push to Firebase Realtime Database
-        req_fb = urllib.request.Request(FIREBASE_URL, data=data_bytes, headers={'Content-Type': 'application/json'}, method='PUT')
+        req_fb = urllib.request.Request(cloud_url, data=data_bytes, headers={'Content-Type': 'application/json'}, method='PUT')
         urllib.request.urlopen(req_fb, timeout=1.5)
     except Exception:
         pass

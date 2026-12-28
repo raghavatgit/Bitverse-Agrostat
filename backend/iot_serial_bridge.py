@@ -6,6 +6,8 @@ import sys
 import threading
 import urllib.request
 
+from cloud_settings import latest_reading_url
+
 try:
     import serial
     import serial.tools.list_ports
@@ -14,13 +16,15 @@ except ImportError:
     SERIAL_AVAILABLE = False
 
 BAUD_RATE = 115200
-FIREBASE_RTDB_URL = "https://agrostat-42043-default-rtdb.firebaseio.com/sensorReadings/latest.json"
 
 def push_to_firebase_cloud(packet):
     """Asynchronously syncs the latest telemetry to Firebase Realtime Database."""
+    url = latest_reading_url()
+    if not url:
+        return
     try:
         req = urllib.request.Request(
-            FIREBASE_RTDB_URL,
+            url,
             data=json.dumps(packet).encode('utf-8'),
             method='PUT',
             headers={'Content-Type': 'application/json'}
@@ -32,8 +36,11 @@ def push_to_firebase_cloud(packet):
 
 def fetch_from_firebase_cloud():
     """Fetches the latest live reading directly from Firebase RTDB if ESP32 is running via WiFi."""
+    url = latest_reading_url()
+    if not url:
+        return None
     try:
-        req = urllib.request.Request(FIREBASE_RTDB_URL, headers={'User-Agent': 'AgrostatBridge/1.0'})
+        req = urllib.request.Request(url, headers={'User-Agent': 'AgrostatBridge/1.0'})
         with urllib.request.urlopen(req, timeout=2.0) as res:
             if res.status == 200:
                 data = json.loads(res.read().decode('utf-8'))
@@ -85,6 +92,8 @@ def start_serial_bridge(callback=None):
     motion_detected = False
 
     print("[Agrostat IoT Bridge] Background listener initialized.")
+    if not latest_reading_url():
+        print("[Agrostat IoT Bridge] Cloud sync is off. Set FIREBASE_DATABASE_URL to turn it on.")
 
     while True:
         try:

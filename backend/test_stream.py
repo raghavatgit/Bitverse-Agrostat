@@ -3,8 +3,9 @@ import json
 import urllib.request
 import sys
 
+from cloud_settings import latest_reading_url
+
 BACKEND_URL = "http://127.0.0.1:8000/api/telemetry/push"
-FIREBASE_URL = "https://agrostat-42043-default-rtdb.firebaseio.com/sensorReadings/latest.json"
 
 def push_reading(temp=28.5, humidity=62.0, soil_pct=85, motion=False):
     # Dynamic ADC calculation: 0 (100% wet) to 4095 (0% dry)
@@ -33,9 +34,13 @@ def push_reading(temp=28.5, humidity=62.0, soil_pct=85, motion=False):
     except Exception as e:
         print(f"[Local Push Error] {e}")
 
+    cloud_url = latest_reading_url()
+    if not cloud_url:
+        print("[Firebase] Skipped: FIREBASE_DATABASE_URL is not set")
+        return
     try:
         req_fb = urllib.request.Request(
-            FIREBASE_URL,
+            cloud_url,
             data=json.dumps(packet).encode('utf-8'),
             method='PUT',
             headers={'Content-Type': 'application/json'}
