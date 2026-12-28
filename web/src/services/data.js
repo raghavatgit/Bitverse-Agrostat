@@ -8,7 +8,8 @@ const API_BASE_URL = 'http://localhost:8000';
 // Fallback delay helper
 const delay = (ms = 200) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const FIREBASE_RTDB_URL = 'https://agrostat-42043-default-rtdb.firebaseio.com/sensorReadings/latest.json';
+// Cloud copy of the latest reading. Empty means the cloud is switched off.
+const FIREBASE_DATABASE_URL = (import.meta.env.VITE_FIREBASE_DATABASE_URL || '').trim().replace(/\/+$/, '');
 
 /**
  * Fetches latest ESP32 telemetry prioritizing live local USB hardware stream
@@ -27,17 +28,19 @@ export async function getLatestTelemetry() {
     // Continue to Firebase RTDB cloud fallback
   }
 
-  // 2. Fallback to direct Firebase Realtime Database cloud
-  try {
-    const fbRes = await fetch(FIREBASE_RTDB_URL, { signal: AbortSignal.timeout(1500) });
-    if (fbRes.ok) {
-      const fbData = await fbRes.json();
-      if (fbData && (fbData.temperature != null || fbData.soil_moisture_raw != null || fbData.soil_moisture_pct != null)) {
-        return fbData;
+  // 2. Fallback to direct Firebase Realtime Database cloud, when an address is set
+  if (FIREBASE_DATABASE_URL) {
+    try {
+      const fbRes = await fetch(`${FIREBASE_DATABASE_URL}/sensorReadings/latest.json`, { signal: AbortSignal.timeout(1500) });
+      if (fbRes.ok) {
+        const fbData = await fbRes.json();
+        if (fbData && (fbData.temperature != null || fbData.soil_moisture_raw != null || fbData.soil_moisture_pct != null)) {
+          return fbData;
+        }
       }
+    } catch (fbErr) {
+      // Continue to default
     }
-  } catch (fbErr) {
-    // Continue to default
   }
 
   return {

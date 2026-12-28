@@ -31,8 +31,8 @@ To use sign-in, copy [web/.env.example](./web/.env.example) to `web/.env` and fi
 3. **Backend.** The [FastAPI server](./backend/server.py) keeps the latest reading and answers the dashboard.
 4. **Dashboard.** The [web app](./web/src) asks the backend first, then the cloud database. If neither answers, it shows the sample reading.
 
-> [!IMPORTANT]
-> Starting the backend also starts the bridge, which sends readings to a Firebase address written in the code. Before you run it, put your own address in `web/src/services/data.js` and in these files in `backend/`: `iot_serial_bridge.py`, `live_usb_reader.py` and `test_stream.py`.
+> [!NOTE]
+> Cloud sync is off until you set a database address, so readings stay on your computer. To turn it on, copy [backend/.env.example](./backend/.env.example) to `backend/.env` and put your Firebase Realtime Database address in `FIREBASE_DATABASE_URL`. For the web app, put the same address in `VITE_FIREBASE_DATABASE_URL` in `web/.env`.
 
 ## What the advice is based on
 
